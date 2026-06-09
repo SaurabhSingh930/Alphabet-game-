@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alphabet Position Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: rgba(255,255,255,0.1);
+    --text: #f0ede6;
+    --muted: #888;
+    --accent: #c8f04a;
+    --accent-dark: #9ab833;
+    --correct: #4af07a;
+    --correct-bg: rgba(74,240,122,0.1);
+    --wrong: #f04a4a;
+    --wrong-bg: rgba(240,74,74,0.1);
+    --mono: 'Space Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--display);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--accent); }
+
+  /* Score bar */
+  .score-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    text-align: center;
+  }
+
+  .score-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .score-val {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  /* Mode tabs */
+  .mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s 0.15s ease both;
+  }
+
+  .mode-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #0f0f0f;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.6s 0.2s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    background: var(--accent);
+    opacity: 0.05;
+    border-radius: 50%;
+  }
+
+  .q-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .q-main {
+    font-size: 72px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 0.75rem;
+    transition: all 0.3s;
+  }
+
+  .q-sub {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Options */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.6s 0.25s ease both;
+  }
+
+  .opt-btn {
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .opt-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .opt-btn:hover:not(:disabled) {
+    border-color: rgba(255,255,255,0.3);
+    transform: translateY(-1px);
+  }
+
+  .opt-btn:disabled { cursor: default; }
+
+  .opt-btn.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+
+  .opt-btn.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+
+  /* Feedback */
+  .feedback {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    min-height: 24px;
+    margin-bottom: 1rem;
+    transition: all 0.3s;
+  }
+
+  .feedback.ok { color: var(--correct); }
+  .feedback.bad { color: var(--wrong); }
+
+  /* Next button */
+  .next-btn {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--accent);
+    color: #0f0f0f;
+    cursor: pointer;
+    display: none;
+    transition: all 0.15s;
+    letter-spacing: 0.01em;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .next-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+
+  /* Reference table */
+  .ref-toggle {
+    text-align: center;
+    margin-top: 1.5rem;
+  }
+
+  .ref-toggle button {
+    background: none;
+    border: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    transition: color 0.15s;
+  }
+
+  .ref-toggle button:hover { color: var(--text); }
+
+  .ref-table {
+    display: none;
+    margin-top: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .ref-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .ref-table th {
+    background: var(--surface2);
+    padding: 8px 10px;
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 10px;
+  }
+
+  .ref-table td {
+    padding: 6px 10px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .ref-table td:first-child { font-weight: 700; color: var(--accent); }
+
+  .tip-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    margin-top: 1.5rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .tip-box strong { color: var(--accent); font-weight: 700; }
+
+  /* Zipper pairs box */
+  .zipper-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-top: 1.25rem;
+  }
+  .zipper-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+  .zipper-pairs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 0.85rem;
+  }
+  .zipper-pair {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    transition: all 0.2s;
+    cursor: default;
+    letter-spacing: 0.05em;
+  }
+  .zipper-pair:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .zipper-pair .arrow { color: var(--muted); margin: 0 2px; font-weight: 400; }
+  .zipper-tip {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+
+  .pop { animation: pop 0.25s ease; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">Coding-Decoding Prep</div>
+    <h1>Alphabet <span>Position</span> Quiz</h1>
+  </header>
+
+  <div class="score-bar">
+    <div class="score-card"><div class="score-label">Score</div><div class="score-val" id="score">0</div></div>
+    <div class="score-card"><div class="score-label">Streak 🔥</div><div class="score-val" id="streak">0</div></div>
+    <div class="score-card"><div class="score-label">Attempts</div><div class="score-val" id="attempts">0</div></div>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" onclick="setMode('ltr_fwd')">Letter → Fwd pos</button>
+    <button class="mode-btn" onclick="setMode('ltr_rev')">Letter → Rev pos</button>
+    <button class="mode-btn" onclick="setMode('fwd_ltr')">Fwd pos → Letter</button>
+    <button class="mode-btn" onclick="setMode('rev_ltr')">Rev pos → Letter</button>
+    <button class="mode-btn" onclick="setMode('opposite')">↔ Opposite Letter</button>
+    <button class="mode-btn" onclick="setMode('both')">Mixed Challenge</button>
+  </div>
+
+  <div class="question-card">
+    <div class="q-label" id="q-label">Forward position of:</div>
+    <div class="q-main" id="q-main">A</div>
+    <div class="q-sub" id="q-sub">(A=1 … Z=26)</div>
+  </div>
+
+  <div class="options-grid" id="options-grid"></div>
+
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQ()">Next question →</button>
+
+  <div class="tip-box">
+    <strong>Quick formula:</strong> Reverse position = 27 − Forward position<br>
+    Example: M is forward 13 → reverse = 27−13 = <strong>14</strong>
+  </div>
+
+  <!-- ZIPPER PAIRS BOX -->
+  <div class="zipper-box">
+    <div class="zipper-title">↔ Opposite Pairs  <span style="font-size:11px;font-weight:400;opacity:0.6">(each pair adds to 27)</span></div>
+    <div class="zipper-pairs" id="zipper-pairs"></div>
+    <div class="zipper-tip">Read like a zipper closing inward: A↔Z → B↔Y → … → M↔N</div>
+  </div>
+
+  <div class="ref-toggle"><button onclick="toggleRef()">▼ Show / Hide Reference Table</button></div>
+  <div class="ref-table" id="ref-table">
+    <table id="ref-table-inner">
+      <tr><th>Letter</th><th>Forward (A=1)</th><th>Reverse (A=26)</th><th>Opposite</th></tr>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+let mode = 'ltr_fwd', score = 0, streak = 0, attempts = 0;
+let correctAnswer, answered = false;
+
+function fwd(l){ return l.charCodeAt(0) - 64; }
+function rev(l){ return 27 - fwd(l); }
+function opp(l){ return letters[25 - (l.charCodeAt(0) - 65)]; } // opposite letter (A↔Z)
+
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>{
+    b.classList.toggle('active', b.getAttribute('onclick').includes("'"+m+"'"));
+  });
+  nextQ();
+}
+
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+
+function getQuestion(){
+  const l = letters[Math.floor(Math.random()*26)];
+  let m = mode === 'both' ? ['ltr_fwd','ltr_rev','fwd_ltr','rev_ltr','opposite'][Math.floor(Math.random()*5)] : mode;
+  if(m === 'ltr_fwd') return { label:'Forward position of:', main:l, sub:'(A = 1  …  Z = 26)', answer: fwd(l), type:'num' };
+  if(m === 'ltr_rev') return { label:'Reverse position of:', main:l, sub:'(A = 26  …  Z = 1)', answer: rev(l), type:'num' };
+  if(m === 'fwd_ltr') return { label:'Letter at forward position:', main:String(fwd(l)), sub:'(A = 1  …  Z = 26)', answer: l, type:'letter' };
+  if(m === 'rev_ltr') return { label:'Letter at reverse position:', main:String(rev(l)), sub:'(A = 26  …  Z = 1)', answer: l, type:'letter' };
+  // opposite mode
+  return { label:'Opposite letter of:', main:l, sub:'(A↔Z, B↔Y … M↔N)', answer: opp(l), type:'letter' };
+}
+
+function nextQ(){
+  answered = false;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').style.display = 'none';
+
+  const q = getQuestion();
+  correctAnswer = q.answer;
+
+  const qMain = document.getElementById('q-main');
+  qMain.classList.remove('pop');
+  void qMain.offsetWidth;
+  qMain.classList.add('pop');
+
+  document.getElementById('q-label').textContent = q.label;
+  qMain.textContent = q.main;
+  document.getElementById('q-sub').textContent = q.sub;
+
+  const og = document.getElementById('options-grid');
+
+  if(q.type === 'num'){
+    const correct = q.answer;
+    const wrongs = new Set();
+    while(wrongs.size < 3){
+      let r = Math.floor(Math.random()*26)+1;
+      if(r !== correct) wrongs.add(r);
+    }
+    const opts = shuffle([correct, ...wrongs]);
+    og.innerHTML = opts.map(o=>`<button class="opt-btn" onclick="checkOpt(this,${o},${correct})">${o}</button>`).join('');
+  } else {
+    const correct = q.answer;
+    const wrongs = new Set();
+    while(wrongs.size < 3){
+      const r = letters[Math.floor(Math.random()*26)];
+      if(r !== correct) wrongs.add(r);
+    }
+    const opts = shuffle([correct, ...wrongs]);
+    og.innerHTML = opts.map(o=>`<button class="opt-btn" onclick="checkOptL(this,'${o}','${correct}')">${o}</button>`).join('');
+  }
+}
+
+function checkOpt(btn, val, correct){
+  if(answered) return;
+  answered = true;
+  attempts++;
+  document.getElementById('attempts').textContent = attempts;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  if(val === correct){
+    btn.classList.add('correct');
+    score++; streak++;
+    showFeedback(true);
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    document.querySelectorAll('.opt-btn').forEach(b=>{ if(parseInt(b.textContent)===correct) b.classList.add('correct'); });
+    showFeedback(false, correct);
+  }
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function checkOptL(btn, val, correct){
+  if(answered) return;
+  answered = true;
+  attempts++;
+  document.getElementById('attempts').textContent = attempts;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  if(val === correct){
+    btn.classList.add('correct');
+    score++; streak++;
+    showFeedback(true);
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    document.querySelectorAll('.opt-btn').forEach(b=>{ if(b.textContent===correct) b.classList.add('correct'); });
+    showFeedback(false, correct);
+  }
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function showFeedback(ok, correct){
+  const el = document.getElementById('feedback');
+  if(ok){
+    const msgs = ['✓ Correct!','✓ Nailed it!','✓ Perfect!','✓ Spot on!','✓ Great job!'];
+    el.textContent = msgs[Math.floor(Math.random()*msgs.length)];
+    el.className = 'feedback ok';
+  } else {
+    el.textContent = `✗ Wrong! The correct answer is: ${correct}`;
+    el.className = 'feedback bad';
+  }
+}
+
+let refBuilt = false;
+function toggleRef(){
+  const t = document.getElementById('ref-table');
+  if(!refBuilt){
+    const tb = document.getElementById('ref-table-inner');
+    letters.forEach(l=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${l}</td><td>${fwd(l)}</td><td>${rev(l)}</td><td>${opp(l)}</td>`;
+      tb.appendChild(tr);
+    });
+    refBuilt = true;
+  }
+  t.style.display = t.style.display === 'block' ? 'none' : 'block';
+}
+
+// Build zipper pairs
+(function(){
+  const container = document.getElementById('zipper-pairs');
+  for(let i=0;i<13;i++){
+    const a = letters[i], z = letters[25-i];
+    const span = document.createElement('span');
+    span.className = 'zipper-pair';
+    span.innerHTML = `${a}<span class="arrow">↔</span>${z}`;
+    container.appendChild(span);
+  }
+})();
+
+nextQ();
+</script>
+</body>
+</html>
